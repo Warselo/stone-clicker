@@ -18,10 +18,18 @@
             pos_hint: {"center_x": 0.5}
             background_normal: "image/button/button_play.png"
             background_down: "image/button/button_play.png"
+            on_press: root.start_game()
 
-            on_press:
-                root.start_game()
-                
+        Button:
+            text: "Магазин"
+            font_size: "24sp"
+            size_hint: None, None
+            size: dp(200), dp(65)
+            pos_hint: {"center_x": 0.5}
+            background_normal: "image/button/button_menu.png"
+            background_down: "image/button/button_menu.png"
+            on_press: root.open_shop()
+
 
 <GameScreen>:
     canvas.before:
@@ -40,15 +48,19 @@
             font_size: "30sp"
             bold: True
 
-        Label: 
+        Label:
+            text: f"Монеты: {app.coins}"
+            font_size: "20sp"
+
+        Label:
             id: counter
             text: f"{root.clicks}/{root.level_targets[root.level]}"
             font_size: "24sp"
 
-        FloatLayout:        
-            Stone:    
-                hp: 10
+        FloatLayout:
+            Stone:
                 id: stone
+                game_screen: root
                 background_normal: f"image/stone/stone_{root.level}.png"
                 background_down: f"image/stone/stone_{root.level}.png"
                 pos_hint: {"center_x": 0.5, "center_y": 0.5}
@@ -64,9 +76,47 @@
             pos_hint: {"center_x": 0.5}
             background_normal: "image/button/button_menu.png"
             background_down: "image/button/button_menu.png"
-            
-            on_press:
-                root.back_to_menu()
+            on_press: root.back_to_menu()
+
+
+<ShopScreen>:
+    canvas.before:
+        Rectangle:
+            pos: self.pos
+            size: self.size
+            source: "image/bg/bg_game.png"
+
+    BoxLayout:
+        orientation: "vertical"
+        spacing: dp(15)
+        padding: dp(20)
+
+        Label:
+            text: f"Монеты: {app.coins}"
+            font_size: "28sp"
+            bold: True
+            size_hint_y: None
+            height: dp(40)
+
+        Label:
+            text: f"Сила клика: {app.click_power}     Бонус к наградам: {app.reward_percent}%"
+            font_size: "16sp"
+            size_hint_y: None
+            height: dp(24)
+
+        GridLayout:
+            id: grid
+            cols: 2
+            spacing: dp(15)
+
+        Button:
+            text: "В меню"
+            size_hint: None, None
+            size: dp(140), dp(45)
+            pos_hint: {"center_x": 0.5}
+            background_normal: "image/button/button_menu.png"
+            background_down: "image/button/button_menu.png"
+            on_press: root.back_to_menu()
 
 
 <WinScreen>:
@@ -101,10 +151,48 @@
 
 
 <Stone>:
-    id: stone
-    text: ""
     size_hint: None, None
     size: dp(440), dp(320)
+    on_press: root.click()
 
-    on_press:
-        root.click()
+
+<ProductCard>:
+    orientation: "vertical"
+    spacing: dp(8)
+    padding: dp(10)
+    canvas.before:
+        Color:
+            rgba: 0, 0, 0, 0.45
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [dp(12)]
+
+    Image:
+        source: root.image
+
+    Label:
+        text: root.title
+        font_size: "20sp"
+        bold: True
+        size_hint_y: None
+        height: dp(28)
+
+    Label:
+        text: root.description
+        font_size: "15sp"
+        size_hint_y: None
+        height: dp(24)
+
+    Label:
+        text: root.status_text
+        font_size: "14sp"
+        size_hint_y: None
+        height: dp(22)
+
+    Button:
+        text: root.button_text
+        disabled: not root.can_buy
+        size_hint_y: None
+        height: dp(40)
+        on_press: root.shop.buy(root.item_id)
