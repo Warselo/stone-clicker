@@ -7,28 +7,46 @@
 
     BoxLayout:
         orientation: "vertical"
-        spacing: dp(20)
-        padding: dp(30)
+        spacing: dp(18)
+        padding: dp(30), dp(40)
 
-        Button:
+        Label:
+            text: "КАМЕННЫЙ\nКЛИКЕР"
+            font_size: "64sp"
+            halign: "center"
+            color: 1, 0.86, 0.45, 1
+            outline_width: 4
+            outline_color: 0.12, 0.05, 0.1, 1
+
+        AnimButton:
             text: "Играть"
-            font_size: "24sp"
+            font_size: "26sp"
             size_hint: None, None
-            size: dp(200), dp(65)
+            size: dp(240), dp(70)
             pos_hint: {"center_x": 0.5}
             background_normal: "image/button/button_play.png"
             background_down: "image/button/button_play.png"
             on_press: root.start_game()
 
-        Button:
+        AnimButton:
             text: "Магазин"
-            font_size: "24sp"
+            font_size: "26sp"
             size_hint: None, None
-            size: dp(200), dp(65)
+            size: dp(240), dp(70)
             pos_hint: {"center_x": 0.5}
             background_normal: "image/button/button_menu.png"
             background_down: "image/button/button_menu.png"
             on_press: root.open_shop()
+
+        AnimButton:
+            text: "Сбросить прогресс"
+            font_size: "18sp"
+            size_hint: None, None
+            size: dp(240), dp(50)
+            pos_hint: {"center_x": 0.5}
+            background_normal: "image/button/button_menu.png"
+            background_down: "image/button/button_menu.png"
+            on_press: app.reset_progress()
 
 
 <GameScreen>:
@@ -40,22 +58,45 @@
 
     BoxLayout:
         orientation: "vertical"
-        spacing: dp(20)
+        spacing: dp(10)
         padding: dp(30)
 
-        Label:
+        PulseLabel:
             text: f"Lvl {root.level}"
-            font_size: "30sp"
+            font_size: "40sp"
             bold: True
+            size_hint_y: None
+            height: dp(60)
 
-        Label:
-            text: f"Монеты: {app.coins}"
-            font_size: "20sp"
+        BoxLayout:
+            size_hint_y: None
+            height: dp(48)
+            spacing: dp(8)
 
-        Label:
+            Widget:
+
+            Image:
+                source: "image/icons/coin.png"
+                size_hint_x: None
+                width: dp(44)
+
+            PulseLabel:
+                text: str(app.coins)
+                font_size: "26sp"
+                size_hint_x: None
+                width: dp(120)
+                text_size: self.size
+                halign: "left"
+                valign: "middle"
+
+            Widget:
+
+        PulseLabel:
             id: counter
             text: f"{root.clicks}/{root.level_targets[root.level]}"
-            font_size: "24sp"
+            font_size: "30sp"
+            size_hint_y: None
+            height: dp(50)
 
         FloatLayout:
             Stone:
@@ -67,12 +108,15 @@
 
         Label:
             text: "Нажимай на камень!"
-            font_size: "18sp"
+            font_size: "20sp"
+            size_hint_y: None
+            height: dp(40)
 
-        Button:
+        AnimButton:
             text: "В меню"
+            font_size: "20sp"
             size_hint: None, None
-            size: dp(140), dp(45)
+            size: dp(160), dp(50)
             pos_hint: {"center_x": 0.5}
             background_normal: "image/button/button_menu.png"
             background_down: "image/button/button_menu.png"
@@ -91,28 +135,46 @@
         spacing: dp(15)
         padding: dp(20)
 
-        Label:
-            text: f"Монеты: {app.coins}"
-            font_size: "28sp"
-            bold: True
+        BoxLayout:
             size_hint_y: None
-            height: dp(40)
+            height: dp(52)
+            spacing: dp(8)
+
+            Widget:
+
+            Image:
+                source: "image/icons/coin.png"
+                size_hint_x: None
+                width: dp(48)
+
+            PulseLabel:
+                text: str(app.coins)
+                font_size: "30sp"
+                bold: True
+                size_hint_x: None
+                width: dp(140)
+                text_size: self.size
+                halign: "left"
+                valign: "middle"
+
+            Widget:
 
         Label:
             text: f"Сила клика: {app.click_power}     Бонус к наградам: {app.reward_percent}%"
-            font_size: "16sp"
+            font_size: "18sp"
             size_hint_y: None
-            height: dp(24)
+            height: dp(28)
 
         GridLayout:
             id: grid
             cols: 2
             spacing: dp(15)
 
-        Button:
+        AnimButton:
             text: "В меню"
+            font_size: "20sp"
             size_hint: None, None
-            size: dp(140), dp(45)
+            size: dp(160), dp(50)
             pos_hint: {"center_x": 0.5}
             background_normal: "image/button/button_menu.png"
             background_down: "image/button/button_menu.png"
@@ -132,18 +194,24 @@
         padding: dp(30)
 
         Label:
+            id: title
             text: "Поздравляем!"
-            font_size: "32sp"
+            font_size: "52sp"
             bold: True
+            color: 1, 0.86, 0.45, 1
+            outline_width: 3
+            outline_color: 0.12, 0.05, 0.1, 1
 
         Label:
+            id: info
             text: f"Вы достигли {root.final_level} уровня!"
-            font_size: "24sp"
+            font_size: "28sp"
 
-        Button:
+        AnimButton:
             text: "В меню"
+            font_size: "20sp"
             size_hint: None, None
-            size: dp(140), dp(45)
+            size: dp(160), dp(50)
             pos_hint: {"center_x": 0.5}
             background_normal: "image/button/button_menu.png"
             background_down: "image/button/button_menu.png"
@@ -173,26 +241,27 @@
 
     Label:
         text: root.title
-        font_size: "20sp"
+        font_size: "22sp"
         bold: True
         size_hint_y: None
-        height: dp(28)
+        height: dp(32)
 
     Label:
         text: root.description
+        font_size: "16sp"
+        size_hint_y: None
+        height: dp(26)
+
+    Label:
+        text: root.status_text
         font_size: "15sp"
         size_hint_y: None
         height: dp(24)
 
-    Label:
-        text: root.status_text
-        font_size: "14sp"
-        size_hint_y: None
-        height: dp(22)
-
-    Button:
+    AnimButton:
         text: root.button_text
+        font_size: "18sp"
         disabled: not root.can_buy
         size_hint_y: None
-        height: dp(40)
+        height: dp(44)
         on_press: root.shop.buy(root.item_id)

@@ -1,20 +1,45 @@
 import json
+import math
+import random
+from functools import partial
 from pathlib import Path
 
+from kivy.animation import Animation
 from kivy.app import App
-from kivy.uix.boxlayout import BoxLayout
-from kivy.uix.button import Button
-from kivy.uix.screenmanager import ScreenManager, Screen
+from kivy.clock import Clock
+from kivy.core.text import LabelBase, DEFAULT_FONT
 from kivy.core.window import Window
 from kivy.properties import (
     NumericProperty, DictProperty, ObjectProperty,
     StringProperty, BooleanProperty,
 )
+from kivy.resources import resource_add_path
+from kivy.uix.boxlayout import BoxLayout
+from kivy.uix.button import Button
+from kivy.uix.image import Image
+from kivy.uix.label import Label
+from kivy.uix.screenmanager import ScreenManager, Screen, FadeTransition
 
 
 Window.size = (1200, 800)
 
 BASE_DIR = Path(__file__).parent
+
+resource_add_path(str(BASE_DIR.parent))
+
+
+# =========================
+# Шрифт
+# =========================
+
+FONT_FILE = BASE_DIR / "fonts" / "RussoOne-Regular.ttf"
+
+if FONT_FILE.exists():
+    _font = str(FONT_FILE)
+    LabelBase.register(
+        name=DEFAULT_FONT,
+        fn_regular=_font, fn_bold=_font, fn_italic=_font, fn_bolditalic=_font,
+    )
 
 
 # =========================
@@ -36,6 +61,87 @@ def parse_levels(levels):
 CONFIG = load_json("config.json")
 LEVELS, REWARDS = parse_levels(CONFIG["levels"])
 SHOP_ITEMS = CONFIG["shop"]
+
+
+# =========================
+# Анимированные виджеты
+# =========================
+
+class AnimButton(Button):
+    """Кнопка, которая тускнеет при нажатии и плавно возвращается."""
+
+    def on_press(self):
+        Animation.cancel_all(self, "opacity")
+        Animation(opacity=0.6, d=0.06).start(self)
+
+    def on_release(self):
+        Animation(opacity=1, d=0.2).start(self)
+
+
+class PulseLabel(Label):
+    """Надпись, которая «подпрыгивает» (увеличивается и возвращается) при смене текста."""
+
+    _base = None
+
+    def on_kv_post(self, base_widget):
+        super().on_kv_post(base_widget)
+        self._base = self.font_size
+
+    def on_text(self, *args):
+        if self._base is None:
+            return
+        Animation.cancel_all(self, "font_size")
+        self.font_size = self._base * 1.35
+        Animation(font_size=self._base, d=0.3, t="out_quad").start(self)
+
+
+class Particle(Image):
+    """Частица пыли: разлетается от точки origin и растворяется."""
+
+    def __init__(self, origin, **kwargs):
+        size = random.randint(16, 36)
+        super().__init__(
+            source="image/particle/dust.png",
+            size_hint=(None, None), size=(size, size), **kwargs,
+        )
+        self.center = origin
+        angle = random.uniform(0, 2 * math.pi)
+        dist = random.randint(70, 170)
+        anim = Animation(
+            center_x=origin[0] + math.cos(angle) * dist,
+            center_y=origin[1] + math.sin(angle) * dist,
+            opacity=0,
+            d=random.uniform(0.5, 0.9),
+            t="out_quad",
+        )
+        anim.bind(on_complete=self._done)
+        anim.start(self)
+
+    def _done(self, *args):
+        if self.parent:
+            self.parent.remove_widget(self)
+
+
+class FloatingText(Label):
+    """Всплывающая надпись «+N», летит вверх и исчезает."""
+
+    def __init__(self, text, origin, **kwargs):
+        super().__init__(
+            text=text, font_size="30sp", bold=True,
+            color=(1, 0.9, 0.5, 1),
+            outline_width=2, outline_color=(0.1, 0.05, 0, 1),
+            size_hint=(None, None), **kwargs,
+        )
+        self.texture_update()
+        self.size = self.texture_size
+        self.center = origin
+        anim = Animation(y=self.y + 110, opacity=0, d=0.8, t="out_quad")
+        anim.bind(on_complete=self._done)
+        anim.start(self)
+
+    def _done(self, *args):
+        if self.parent:
+            self.parent.remove_widget(self)
 
 
 # =========================
@@ -80,7 +186,7 @@ class GameScreen(Screen):
 
         self.level += 1
         self.clicks = 0
-        self.ids.stone.reset(self.level_targets[self.level])
+        self.ids.stone.reset(self.level_targets[self.level], animate=True)
 
     def back_to_menu(self):
         self.manager.current = "menu"
@@ -108,20 +214,19 @@ class ProductCard(BoxLayout):
 class ShopScreen(Screen):
 
     def on_pre_enter(self, *args):
-        self.refresh()
+        self.refresh(animate=True)
 
-    def refresh(self):
-        """Перестраивает карточки товаров по текущему состоянию."""
+    def refresh(self, animate=False):
         app = App.get_running_app()
         grid = self.ids.grid
         grid.clear_widgets()
 
-        for item in SHOP_ITEMS:
+        for index, item in enumerate(SHOP_ITEMS):
             owned = app.purchases.get(item["id"], 0)
             maxed = owned >= item["max"]
             price = app.item_price(item)
 
-            grid.add_widget(ProductCard(
+            card = ProductCard(
                 shop=self,
                 item_id=item["id"],
                 title=item["name"],
@@ -130,13 +235,22 @@ class ShopScreen(Screen):
                 status_text=f"Куплено: {owned}/{item['max']}",
                 button_text="Максимум" if maxed else f"Купить за {price}",
                 can_buy=(not maxed) and app.coins >= price,
-            ))
+            )
+            if animate:
+                # Карточки по очереди плавно появляются
+                card.opacity = 0
+                Clock.schedule_once(partial(self._show_card, card), index * 0.08)
+            grid.add_widget(card)
+
+    @staticmethod
+    def _show_card(card, dt):
+        Animation(opacity=1, d=0.3).start(card)
 
     def buy(self, item_id):
         app = App.get_running_app()
         item = next(i for i in SHOP_ITEMS if i["id"] == item_id)
         if app.buy_item(item):
-            self.refresh()
+            self.refresh(animate=False)
 
     def back_to_menu(self):
         self.manager.current = "menu"
@@ -170,14 +284,45 @@ class Stone(Button):
         power = App.get_running_app().click_power
         self.hp -= power
         k = max(self.hp / self.max_hp, 0.2)
+        w, h = int(self.base_size[0] * k), int(self.base_size[1] * k)
 
-        self.size = (int(self.base_size[0] * k), int(self.base_size[1] * k))
+        # Сбрасываем прошлую анимацию: иначе при быстрых кликах они накладываются
+        Animation.cancel_all(self)
+
+        # Удар: камень быстро «сжимается», потом пружинит до нового размера
+        (Animation(size=(w * 0.9, h * 0.9), d=0.05, t="out_quad")
+         + Animation(size=(w, h), d=0.3, t="out_back")).start(self)
+
+        # Вспышка: на миг тускнеет и обязательно возвращается к 1
+        (Animation(opacity=0.75, d=0.04) + Animation(opacity=1, d=0.2)).start(self)
+
+        self.spawn_fx(power)
         self.game_screen.on_hit(power)
 
-    def reset(self, hp):
-        self.size = self.base_size
+    def spawn_fx(self, power):
+        layer = self.parent
+        if layer is None:
+            return
+        origin = self.center
+        for _ in range(6):
+            layer.add_widget(Particle(origin))
+        layer.add_widget(FloatingText(
+            f"+{power}",
+            (origin[0] + random.randint(-60, 60), origin[1] + self.height / 2),
+        ))
+
+    def reset(self, hp, animate=False):
+        Animation.cancel_all(self)
         self.hp = hp
         self.max_hp = hp
+        self.opacity = 1
+        if animate:
+            # Новый камень «вырастает» с пружиной
+            self.size = (self.base_size[0] * 0.3, self.base_size[1] * 0.3)
+            self.opacity = 0
+            Animation(size=self.base_size, opacity=1, d=0.5, t="out_back").start(self)
+        else:
+            self.size = self.base_size
 
 
 # =========================
@@ -186,6 +331,14 @@ class Stone(Button):
 
 class WinScreen(Screen):
     final_level = NumericProperty(10)
+
+    def on_pre_enter(self, *args):
+        for widget in (self.ids.title, self.ids.info):
+            widget.opacity = 0
+        Animation(opacity=1, d=0.8).start(self.ids.title)
+        Clock.schedule_once(
+            lambda dt: Animation(opacity=1, d=0.8).start(self.ids.info), 0.4
+        )
 
     def back_to_menu(self):
         # Сбрасываем уровни; монеты и покупки остаются
@@ -267,6 +420,18 @@ class ClickerApp(App):
         self.save_progress()
         return True
 
+    def reset_progress(self):
+        self.coins = 0
+        self.purchases = {}
+        self.recalc_stats()
+        self.save_progress()
+
+        # Сброс уровней
+        game = self.root.get_screen("game")
+        game.level = 1
+        game.clicks = 0
+        game.ids.stone.reset(game.level_targets[1])
+
     # ---- запуск ----
 
     def build(self):
@@ -274,7 +439,7 @@ class ClickerApp(App):
         self.load_progress()
         self.recalc_stats()
 
-        screen_manager = ScreenManager()
+        screen_manager = ScreenManager(transition=FadeTransition(duration=0.25))
         screen_manager.add_widget(MenuScreen(name="menu"))
         screen_manager.add_widget(GameScreen(name="game"))
         screen_manager.add_widget(ShopScreen(name="shop"))

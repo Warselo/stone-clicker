@@ -3,18 +3,18 @@
     {"target": 10, "reward": 10},
     {"target": 15, "reward": 20},
     {"target": 30, "reward": 30},
-    {"target": 1, "reward": 40},
-    {"target": 1, "reward": 50},
-    {"target": 1, "reward": 60},
-    {"target": 1, "reward": 70},
-    {"target": 1, "reward": 80},
+    {"target": 1, "reward": 100},
+    {"target": 1, "reward": 500},
+    {"target": 1, "reward": 10000},
+    {"target": 1, "reward": 50000},
+    {"target": 1, "reward": 100000},
     {"target": 1, "reward": 90},
     {"target": 1, "reward": 100}
   ],
   "shop": [
-    {"id": "pickaxe", "name": "Кирка", "description": "+1 к силе клика", "image": "image/stone/stone_2.png", "price": 30, "price_step": 20, "max": 5, "effect": "click_power", "value": 1},
-    {"id": "sledge", "name": "Кувалда", "description": "+3 к силе клика", "image": "image/stone/stone_2.png", "price": 150, "price_step": 100, "max": 3, "effect": "click_power", "value": 3},
-    {"id": "gloves", "name": "Перчатки", "description": "+20% монет за уровень", "image": "image/stone/stone_2.png", "price": 40, "price_step": 30, "max": 4, "effect": "reward_percent", "value": 20},
-    {"id": "amulet", "name": "Амулет удачи", "description": "+50% монет за уровень", "image": "image/stone/stone_2.png", "price": 120, "price_step": 120, "max": 2, "effect": "reward_percent", "value": 50}
+    {"id": "pickaxe", "name": "Кирка", "description": "+1 к силе клика", "image": "image/icons/pickaxe.png", "price": 30, "price_step": 20, "max": 5, "effect": "click_power", "value": 1},
+    {"id": "sledge", "name": "Кувалда", "description": "+3 к силе клика", "image": "image/icons/sledge.png", "price": 150, "price_step": 100, "max": 3, "effect": "click_power", "value": 3},
+    {"id": "gloves", "name": "Перчатки", "description": "+20% монет за уровень", "image": "image/icons/gloves.png", "price": 40, "price_step": 30, "max": 4, "effect": "reward_percent", "value": 20},
+    {"id": "amulet", "name": "Амулет удачи", "description": "+50% монет за уровень", "image": "image/icons/amulet.png", "price": 120, "price_step": 120, "max": 2, "effect": "reward_percent", "value": 50}
   ]
 }
