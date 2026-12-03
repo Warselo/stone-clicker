@@ -4,6 +4,8 @@ import random
 from functools import partial
 from pathlib import Path
 
+import particls
+
 from kivy.animation import Animation
 from kivy.app import App
 from kivy.clock import Clock
@@ -32,14 +34,14 @@ resource_add_path(str(BASE_DIR.parent))
 # Шрифт
 # =========================
 
-FONT_FILE = BASE_DIR / "fonts" / "RussoOne-Regular.ttf"
+# FONT_FILE = BASE_DIR / "fonts" / "RussoOne-Regular.ttf"
 
-if FONT_FILE.exists():
-    _font = str(FONT_FILE)
-    LabelBase.register(
-        name=DEFAULT_FONT,
-        fn_regular=_font, fn_bold=_font, fn_italic=_font, fn_bolditalic=_font,
-    )
+# if FONT_FILE.exists():
+#     _font = str(FONT_FILE)
+#     # LabelBase.register(
+#     #     name=DEFAULT_FONT,
+#     #     fn_regular=_font, fn_bold=_font, fn_italic=_font, fn_bolditalic=_font,
+#     )
 
 
 # =========================
@@ -95,31 +97,31 @@ class PulseLabel(Label):
         Animation(font_size=self._base, d=0.3, t="out_quad").start(self)
 
 
-class Particle(Image):
-    """Частица пыли: разлетается от точки origin и растворяется."""
+# class Particle(Image):
+#     """Частица пыли: разлетается от точки origin и растворяется."""
 
-    def __init__(self, origin, **kwargs):
-        size = random.randint(16, 36)
-        super().__init__(
-            source="image/particle/dust.png",
-            size_hint=(None, None), size=(size, size), **kwargs,
-        )
-        self.center = origin
-        angle = random.uniform(0, 2 * math.pi)
-        dist = random.randint(70, 170)
-        anim = Animation(
-            center_x=origin[0] + math.cos(angle) * dist,
-            center_y=origin[1] + math.sin(angle) * dist,
-            opacity=0,
-            d=random.uniform(0.5, 0.9),
-            t="out_quad",
-        )
-        anim.bind(on_complete=self._done)
-        anim.start(self)
+#     def __init__(self, origin, **kwargs):
+#         size = random.randint(16, 36)
+#         super().__init__(
+#             source="image/particle/dust.png",
+#             size_hint=(None, None), size=(size, size), **kwargs,
+#         )
+#         self.center = origin
+#         angle = random.uniform(0, 2 * math.pi)
+#         dist = random.randint(70, 170)
+#         anim = Animation(
+#             center_x=origin[0] + math.cos(angle) * dist,
+#             center_y=origin[1] + math.sin(angle) * dist,
+#             opacity=0,
+#             d=random.uniform(0.5, 0.9),
+#             t="out_quad",
+#         )
+#         anim.bind(on_complete=self._done)
+#         anim.start(self)
 
-    def _done(self, *args):
-        if self.parent:
-            self.parent.remove_widget(self)
+#     def _done(self, *args):
+#         if self.parent:
+#             self.parent.remove_widget(self)
 
 
 class FloatingText(Label):
@@ -194,6 +196,9 @@ class GameScreen(Screen):
     def on_hit(self, power=1):
         self.clicks += power
         self.next_level()
+        partial = particls.ParticleRemiter(self)
+
+        
 
 
 # =========================
@@ -296,20 +301,20 @@ class Stone(Button):
         # Вспышка: на миг тускнеет и обязательно возвращается к 1
         (Animation(opacity=0.75, d=0.04) + Animation(opacity=1, d=0.2)).start(self)
 
-        self.spawn_fx(power)
+        # self.spawn_fx(power)
         self.game_screen.on_hit(power)
 
-    def spawn_fx(self, power):
-        layer = self.parent
-        if layer is None:
-            return
-        origin = self.center
-        for _ in range(6):
-            layer.add_widget(Particle(origin))
-        layer.add_widget(FloatingText(
-            f"+{power}",
-            (origin[0] + random.randint(-60, 60), origin[1] + self.height / 2),
-        ))
+    # def spawn_fx(self, power):
+    #     layer = self.parent
+    #     if layer is None:
+    #         return
+    #     origin = self.center
+    #     for _ in range(6):
+    #         layer.add_widget(Particle(origin))
+    #     layer.add_widget(FloatingText(
+    #         f"+{power}",
+    #         (origin[0] + random.randint(-60, 60), origin[1] + self.height / 2),
+    #     ))
 
     def reset(self, hp, animate=False):
         Animation.cancel_all(self)

@@ -22,8 +22,39 @@ class Particle(Image):
         self.animation()
 
     def animation(self):
-        anim = Animation(opacity=0.1, d=2)
+        anim = Animation(opacity=0, d=2)
+        anim &= Animation(size=(self.size[0]*2, self.size[1]*2))
+        anim &= Animation(center_x = self.center_x)
+        anim &= Animation(center_y = self.center_y)
+        
         anim.start(self)
+
+
+def generate_particles(layout, touch):
+
+    start_point = touch.pos
+
+    for i in range(50):
+        layout.add_widget(Particle(size=(
+                                    random.randint(35, 100), random.randint(35, 100)),
+                                    center_x=start_point[0]+random.randint(-10, 10), center_y=start_point[1]+random.randint(-10, 10)
+                                ))
+
+
+class ParticleRemiter():
+    def __init__(self, layout, start_point=(0, 0)):
+        self.layout = layout
+        self.start_point = start_point
+        self.generate()
+        print(self.layout)
+
+    def generate(self):
+        
+        for i in range(50):
+            self.layout.add_widget(Particle(size=(
+                                        random.randint(35, 100), random.randint(35, 100)),
+                                        center_x=self.start_point[0]+random.randint(-10, 10), center_y=self.start_point[1]+random.randint(-10, 10)
+                                    ))
 
 
 class MyApp(App):
@@ -32,12 +63,10 @@ class MyApp(App):
 
     def build(self):
         layout = FloatLayout()
-
-        for i in range(50):
-            layout.add_widget(Particle(size=(random.randint(35, 100), random.randint(35, 100)), x=random.randint(0, 1700), y=random.randint(0, 500)))
-
+        partial = ParticleRemiter(layout)
+        
         return layout
 
-
-app = MyApp()
-app.run()
+if __name__ == "__main__":
+    app = MyApp()
+    app.run()
