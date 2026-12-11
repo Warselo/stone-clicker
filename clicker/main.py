@@ -1,10 +1,7 @@
 import json
-import math
 import random
 from functools import partial
 from pathlib import Path
-
-import particls
 
 from kivy.animation import Animation
 from kivy.app import App
@@ -15,33 +12,23 @@ from kivy.properties import (
     NumericProperty, DictProperty, ObjectProperty,
     StringProperty, BooleanProperty,
 )
-from kivy.resources import resource_add_path
+from kivy.resources import resource_add_path, resource_find
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.button import Button
-from kivy.uix.image import Image
 from kivy.uix.label import Label
 from kivy.uix.screenmanager import ScreenManager, Screen, FadeTransition
+from kivy.core.audio import SoundLoader
+
+import particls
 
 
 Window.size = (1200, 800)
 
 BASE_DIR = Path(__file__).parent
 
+# Папка image лежит рядом с папкой clicker -> путь "image/..." работает
+# независимо от того, откуда запущена игра
 resource_add_path(str(BASE_DIR.parent))
-
-
-# =========================
-# Шрифт
-# =========================
-
-# FONT_FILE = BASE_DIR / "fonts" / "RussoOne-Regular.ttf"
-
-# if FONT_FILE.exists():
-#     _font = str(FONT_FILE)
-#     # LabelBase.register(
-#     #     name=DEFAULT_FONT,
-#     #     fn_regular=_font, fn_bold=_font, fn_italic=_font, fn_bolditalic=_font,
-#     )
 
 
 # =========================
@@ -97,33 +84,6 @@ class PulseLabel(Label):
         Animation(font_size=self._base, d=0.3, t="out_quad").start(self)
 
 
-# class Particle(Image):
-#     """Частица пыли: разлетается от точки origin и растворяется."""
-
-#     def __init__(self, origin, **kwargs):
-#         size = random.randint(16, 36)
-#         super().__init__(
-#             source="image/particle/dust.png",
-#             size_hint=(None, None), size=(size, size), **kwargs,
-#         )
-#         self.center = origin
-#         angle = random.uniform(0, 2 * math.pi)
-#         dist = random.randint(70, 170)
-#         anim = Animation(
-#             center_x=origin[0] + math.cos(angle) * dist,
-#             center_y=origin[1] + math.sin(angle) * dist,
-#             opacity=0,
-#             d=random.uniform(0.5, 0.9),
-#             t="out_quad",
-#         )
-#         anim.bind(on_complete=self._done)
-#         anim.start(self)
-
-#     def _done(self, *args):
-#         if self.parent:
-#             self.parent.remove_widget(self)
-
-
 class FloatingText(Label):
     """Всплывающая надпись «+N», летит вверх и исчезает."""
 
@@ -158,6 +118,9 @@ class MenuScreen(Screen):
     def open_shop(self):
         self.manager.current = "shop"
 
+    def open_settings(self):
+        self.manager.current = "settings"
+
 
 # =========================
 # Игровая страница
@@ -179,13 +142,17 @@ class GameScreen(Screen):
 
         # Уровень пройден -> награда монетами
         App.get_running_app().add_coins(REWARDS[self.level])
+        particls.play_sound("coin")
+        self.ids.stone.destroy_fx()  # камень разрушен -> взрыв частиц
 
         # Последний уровень пройден -> экран победы
         if self.level >= self.MAX_LEVEL:
+            particls.play_sound("win")
             self.manager.get_screen("win").final_level = self.level
             self.manager.current = "win"
             return
 
+        particls.play_sound("levelup")
         self.level += 1
         self.clicks = 0
         self.ids.stone.reset(self.level_targets[self.level], animate=True)
@@ -196,9 +163,6 @@ class GameScreen(Screen):
     def on_hit(self, power=1):
         self.clicks += power
         self.next_level()
-        partial = particls.ParticleRemiter(self)
-
-        
 
 
 # =========================
@@ -255,6 +219,7 @@ class ShopScreen(Screen):
         app = App.get_running_app()
         item = next(i for i in SHOP_ITEMS if i["id"] == item_id)
         if app.buy_item(item):
+            particls.play_sound("buy")
             self.refresh(animate=False)
 
     def back_to_menu(self):
@@ -267,10 +232,16 @@ class ShopScreen(Screen):
 
 class Stone(Button):
     game_screen = ObjectProperty(None)
+    remitter = None
+    touch_pos = (0, 0)
 
     def __init__(self, hp=10, **kwargs):
         self.hp = hp
         super().__init__(**kwargs)
+
+    def on_touch_down(self, touch):
+        self.touch_pos = touch.pos  # точка клика
+        return super().on_touch_down(touch)
 
     def on_kv_post(self, base_widget):
         # Ищем экран, в котором лежит камень
@@ -301,20 +272,32 @@ class Stone(Button):
         # Вспышка: на миг тускнеет и обязательно возвращается к 1
         (Animation(opacity=0.75, d=0.04) + Animation(opacity=1, d=0.2)).start(self)
 
-        # self.spawn_fx(power)
+        self.spawn_fx(power)
         self.game_screen.on_hit(power)
 
-    # def spawn_fx(self, power):
-    #     layer = self.parent
-    #     if layer is None:
-    #         return
-    #     origin = self.center
-    #     for _ in range(6):
-    #         layer.add_widget(Particle(origin))
-    #     layer.add_widget(FloatingText(
-    #         f"+{power}",
-    #         (origin[0] + random.randint(-60, 60), origin[1] + self.height / 2),
-    #     ))
+    def spawn_fx(self, power):
+        layer = self.parent  # FloatLayout, в котором лежит камень
+        if layer is None:
+            return
+
+        # Излучатель создаётся один раз и переиспользуется
+        if self.remitter is None:
+            self.remitter = particls.ParticleRemitter(layer)
+
+        origin = self.touch_pos
+        self.remitter.burst(origin)  # пыль + осколки + звук удара
+        layer.add_widget(FloatingText(
+            f"+{power}",
+            (origin[0] + random.randint(-40, 40), origin[1] + 40),
+        ))
+
+    def destroy_fx(self):
+        layer = self.parent
+        if layer is None:
+            return
+        if self.remitter is None:
+            self.remitter = particls.ParticleRemitter(layer)
+        self.remitter.destroy(self.center)
 
     def reset(self, hp, animate=False):
         Animation.cancel_all(self)
@@ -356,6 +339,22 @@ class WinScreen(Screen):
 
 
 # =========================
+# Настройки
+# =========================
+
+class SettingsScreen(Screen):
+
+    def new_value(self, value):
+        # Громкость музыки: слайдер 0..100 -> 0..1
+        sound = App.get_running_app().sound
+        if sound is not None:
+            sound.volume = value / 100
+
+    def back_to_menu(self):
+        self.manager.current = "menu"
+
+
+# =========================
 # Приложение
 # =========================
 
@@ -365,6 +364,29 @@ class ClickerApp(App):
     click_power = NumericProperty(1)
     reward_percent = NumericProperty(0)
     purchases = DictProperty({})
+
+    sound = None  # фоновая музыка (None, если не загрузилась)
+
+    # ---- музыка ----
+
+    def start_music(self):
+        # resource_find ищет файл относительно корня проекта, а не папки запуска
+        path = resource_find("assets/audio/bg_game.mp3")
+        if path is None:
+            print("Музыка: файл assets/audio/bg_game.mp3 не найден")
+            return
+
+        self.sound = SoundLoader.load(path)
+        if self.sound is None:
+            print("Музыка: формат не поддерживается, конвертируй файл в .ogg или .wav")
+            return
+
+        self.sound.loop = True
+        self.sound.play()
+
+    def on_start(self):
+        # Вызывается после build(), когда окно и аудио уже готовы
+        self.start_music()
 
     # ---- сохранение ----
 
@@ -448,6 +470,7 @@ class ClickerApp(App):
         screen_manager.add_widget(MenuScreen(name="menu"))
         screen_manager.add_widget(GameScreen(name="game"))
         screen_manager.add_widget(ShopScreen(name="shop"))
+        screen_manager.add_widget(SettingsScreen(name="settings"))
         screen_manager.add_widget(WinScreen(name="win"))
 
         return screen_manager
