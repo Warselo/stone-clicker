@@ -14,25 +14,19 @@ from kivy.uix.image import Image
 # =========================
 # Настройки по умолчанию
 # =========================
-# count   сколько частиц за один выброс
-# life    время жизни, сек: число или диапазон (min, max)
-# size    начальный размер, px: число или диапазон (min, max)
-# spread  на какое расстояние разлетаются, px: число или диапазон (min, max)
 
 DUST_SOURCES = ["image/particle/dust.png"]
-CHUNK_SOURCES = [f"image/particle/chunk_{i}.png" for i in (1, 2, 3)]
+CHUNK_SOURCES = [f"image/particle/dust.png" for i in (1, 2, 3)]
 HIT_SOUNDS = ["hit_1", "hit_2", "hit_3"]
 
 DUST_DEFAULTS = dict(count=6, life=(0.5, 0.9), size=(16, 36), spread=(40, 120))
 CHUNK_DEFAULTS = dict(count=4, life=(0.6, 1.0), size=(14, 28), spread=(60, 180))
 
-# Разрушение камня: больше частиц, крупнее, летят дальше, шире точка появления
 DESTROY_DEFAULTS = dict(count=24, life=(0.7, 1.3), size=(24, 60),
                         spread=(100, 260), jitter=50)
 
 
 def _pick(value):
-    """Число -> оно же. Пара (min, max) -> случайное значение из диапазона."""
     if isinstance(value, (tuple, list)):
         return random.uniform(value[0], value[1])
     return value
@@ -122,7 +116,6 @@ class Chunk(Particle):
     """Осколок камня: вылетает вверх-вбок, вращается, падает вниз и гаснет."""
 
     def make_animation(self, origin, size, life, spread):
-        # Вращение: Image не умеет вращаться, поэтому оборачиваем canvas в Rotate
         with self.canvas.before:
             PushMatrix()
             self._rotation = Rotate(angle=0, origin=self.center)
@@ -136,7 +129,7 @@ class Chunk(Particle):
         y_peak = origin[1] + random.uniform(0.3, 0.7) * spread - half
         y_end = origin[1] - random.uniform(0.2, 0.5) * spread - half
 
-        # x: равномерный разлёт; y: подъём, затем падение (парабола)
+        # x: равномерный разлёт; y: подъём, затем падение
         fly_x = Animation(x=x_end, d=life, t="out_quad")
         fly_y = (Animation(y=y_peak, d=life * 0.4, t="out_quad")
                  + Animation(y=y_end, d=life * 0.6, t="in_quad"))
@@ -152,22 +145,6 @@ class Chunk(Particle):
 # =========================
 
 class ParticleRemitter:
-    """
-    Излучатель частиц двух видов: пыль и осколки камня.
-
-    layout      куда добавлять частицы
-    dust        переопределения для пыли, например dict(count=10)
-    chunks      переопределения для осколков, например dict(life=1.2)
-    hit_sounds  звуки удара (случайный на каждый burst); пустой список = без звука
-    jitter      разброс точки появления (px) вокруг origin
-    use_chunks  выпускать ли осколки камня в burst() (нужны image/particle/chunk_*.png)
-
-    Пример:
-        emitter = ParticleRemitter(layout, chunks=dict(count=6))
-        emitter.burst(touch.pos)                 # пыль + осколки + звук
-        emitter.emit_chunks(pos, count=2)        # только осколки
-    """
-
     def __init__(self, layout, dust=None, chunks=None,
                  hit_sounds=HIT_SOUNDS, jitter=6, use_chunks=False):
         self.layout = layout

@@ -1,16 +1,13 @@
 <MenuScreen>:
-    canvas.before:
-        Rectangle:
-            pos: self.pos
-            size: self.size
-            source: "image/bg/bg_menu.png"
+    CoverBackground:
+        source: "image/bg/bg_menu.png"
 
     BoxLayout:
         orientation: "vertical"
         spacing: dp(18)
         padding: dp(30), dp(40)
 
-        Label:
+        FitLabel:
             text: "КАМЕННЫЙ\nКЛИКЕР"
             font_size: "64sp"
             halign: "center"
@@ -61,11 +58,8 @@
 
 
 <GameScreen>:
-    canvas.before:
-        Rectangle:
-            pos: self.pos
-            size: self.size
-            source: "image/bg/bg_game.png"
+    CoverBackground:
+        source: "image/bg/bg_game.png"
 
     BoxLayout:
         orientation: "vertical"
@@ -117,7 +111,7 @@
                 background_down: f"image/stone/stone_{root.level}.png"
                 pos_hint: {"center_x": 0.5, "center_y": 0.5}
 
-        Label:
+        FitLabel:
             text: "Нажимай на камень!"
             font_size: "20sp"
             size_hint_y: None
@@ -135,11 +129,8 @@
 
 
 <ShopScreen>:
-    canvas.before:
-        Rectangle:
-            pos: self.pos
-            size: self.size
-            source: "image/bg/bg_game.png"
+    CoverBackground:
+        source: "image/bg/bg_game.png"
 
     BoxLayout:
         orientation: "vertical"
@@ -170,7 +161,7 @@
 
             Widget:
 
-        Label:
+        FitLabel:
             text: f"Сила клика: {app.click_power}     Бонус к наградам: {app.reward_percent}%"
             font_size: "18sp"
             size_hint_y: None
@@ -193,37 +184,107 @@
 
 
 <SettingsScreen>:
-    canvas.before:
-        Rectangle:
-            pos: self.pos
-            size: self.size
-            source: "image/bg/bg_win.png"
-            
-    BoxLayout:
-        Slider:
-            id: slider
-            min: 0
-            max: 100
-            value: 50
-            on_value: root.new_value(slider.value)
+    CoverBackground:
+        source: "image/bg/bg_menu.png"
 
-        Label:
-            text: str(int(slider.value))
+    BoxLayout:
+        orientation: "vertical"
+        spacing: dp(24)
+        padding: dp(30), dp(40)
+
+        FitLabel:
+            text: "НАСТРОЙКИ"
+            font_size: "28sp"
+            size_hint_y: None
+            height: dp(80)
+            color: 1, 0.86, 0.45, 1
+            outline_width: 3
+            outline_color: 0.12, 0.05, 0.1, 1
+            font_name: 'fonts/Press_Start/titlefont.ttf'
+
+        # --- Музыка ---
+        BoxLayout:
+            orientation: "vertical"
+            size_hint_y: None
+            height: dp(80)
+            spacing: dp(6)
+
+            BoxLayout:
+                Label:
+                    text: "Музыка"
+                    font_size: "22sp"
+                    text_size: self.size
+                    halign: "left"
+                    valign: "middle"
+                Label:
+                    text: f"{int(music_slider.value)}%"
+                    font_size: "22sp"
+                    text_size: self.size
+                    halign: "right"
+                    valign: "middle"
+
+            Slider:
+                id: music_slider
+                min: 0
+                max: 100
+                step: 1
+                value: app.music_volume * 100
+                on_value: app.music_volume = round(self.value) / 100
+
+        # --- Звуки ---
+        BoxLayout:
+            orientation: "vertical"
+            size_hint_y: None
+            height: dp(80)
+            spacing: dp(6)
+
+            BoxLayout:
+                Label:
+                    text: "Звуки"
+                    font_size: "22sp"
+                    text_size: self.size
+                    halign: "left"
+                    valign: "middle"
+                Label:
+                    text: f"{int(sfx_slider.value)}%"
+                    font_size: "22sp"
+                    text_size: self.size
+                    halign: "right"
+                    valign: "middle"
+
+            Slider:
+                id: sfx_slider
+                min: 0
+                max: 100
+                step: 1
+                value: app.sfx_volume * 100
+                on_value: app.sfx_volume = round(self.value) / 100
+                # при отпускании слайдера проигрываем пример звука
+                on_touch_up: if self.collide_point(*args[1].pos): root.test_sfx()
+
+        Widget:
+
+        AnimButton:
+            text: "В меню"
+            font_size: "20sp"
+            size_hint: None, None
+            size: dp(160), dp(50)
+            pos_hint: {"center_x": 0.5}
+            background_normal: "image/button/button_menu.png"
+            background_down: "image/button/button_menu.png"
+            on_press: root.back_to_menu()
 
 
 <WinScreen>:
-    canvas.before:
-        Rectangle:
-            pos: self.pos
-            size: self.size
-            source: "image/bg/bg_win.png"
+    CoverBackground:
+        source: "image/bg/bg_win.png"
 
     BoxLayout:
         orientation: "vertical"
         spacing: dp(20)
         padding: dp(30)
 
-        Label:
+        FitLabel:
             id: title
             text: "Поздравляем!"
             font_size: "52sp"
@@ -232,7 +293,7 @@
             outline_width: 3
             outline_color: 0.12, 0.05, 0.1, 1
 
-        Label:
+        FitLabel:
             id: info
             text: f"Вы достигли {root.final_level} уровня!"
             font_size: "28sp"
@@ -269,20 +330,20 @@
     Image:
         source: root.image
 
-    Label:
+    FitLabel:
         text: root.title
         font_size: "22sp"
         bold: True
         size_hint_y: None
         height: dp(32)
 
-    Label:
+    FitLabel:
         text: root.description
         font_size: "16sp"
         size_hint_y: None
         height: dp(26)
 
-    Label:
+    FitLabel:
         text: root.status_text
         font_size: "15sp"
         size_hint_y: None

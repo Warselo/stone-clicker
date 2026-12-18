@@ -12,17 +12,22 @@ from kivy.properties import (
     NumericProperty, DictProperty, ObjectProperty,
     StringProperty, BooleanProperty,
 )
+from kivy.core.image import Image as CoreImage
+from kivy.graphics import Color, Rectangle
+from kivy.metrics import dp, sp
+from kivy.uix.widget import Widget
 from kivy.resources import resource_add_path, resource_find
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.button import Button
 from kivy.uix.label import Label
 from kivy.uix.screenmanager import ScreenManager, Screen, FadeTransition
 from kivy.core.audio import SoundLoader
+from kivy import platform
 
 import particls
 
 
-Window.size = (1200, 800)
+Window.size = (360, 780)
 
 BASE_DIR = Path(__file__).parent
 
@@ -56,8 +61,66 @@ SHOP_ITEMS = CONFIG["shop"]
 # Анимированные виджеты
 # =========================
 
-class AnimButton(Button):
-    """Кнопка, которая тускнеет при нажатии и плавно возвращается."""
+class FitTextMixin(object):
+    """
+    Адаптивный текст: подбирает размер шрифта так, чтобы текст целиком
+    помещался в виджет. Максимальный размер = font_size, заданный в kv;
+    при нехватке места шрифт уменьшается (но не меньше min_font_size).
+    Пересчёт идёт при смене текста и размера виджета (в т.ч. при смене окна).
+    """
+
+    fit_padding = NumericProperty(dp(6))   # запас по бокам, px
+    min_font_size = NumericProperty(sp(9))  # нижняя граница шрифта, px
+
+    _max_font = None
+
+    def on_kv_post(self, base_widget):
+        super().on_kv_post(base_widget)
+        self._max_font = self.font_size
+        self._fit_trigger = Clock.create_trigger(self._fit_text, -1)
+        self.bind(
+            text=self._fit_trigger,
+            size=self._fit_trigger,
+            font_name=self._fit_trigger,
+        )
+        self._fit_trigger()
+
+    def _fit_text(self, *args):
+        if not self.text or self.width < 2 or self.height < 2:
+            return
+
+        avail_w = max(self.width - 2 * self.fit_padding, 1)
+        avail_h = self.height
+        self.text_size = (None, None)  # измеряем текст без переноса
+
+        def fits(size):
+            self.font_size = size
+            self.texture_update()
+            w, h = self.texture_size
+            return w <= avail_w and h <= avail_h
+
+        hi = self._max_font
+        if fits(hi):
+            return  # влезает с максимальным размером
+
+        lo = min(self.min_font_size, hi)
+        for _ in range(8):  # бинарный поиск наибольшего подходящего размера
+            mid = (lo + hi) / 2
+            if fits(mid):
+                lo = mid
+            else:
+                hi = mid
+        self.font_size = lo
+        self.texture_update()
+
+
+class FitLabel(FitTextMixin, Label):
+    """Надпись, текст которой всегда помещается в её размер."""
+
+
+class AnimButton(FitTextMixin, Button):
+    """Кнопка, которая тускнеет при нажатии и плавно возвращается.
+    Текст на кнопке подгоняется под её размер."""
 
     def on_press(self):
         Animation.cancel_all(self, "opacity")
@@ -104,6 +167,68 @@ class FloatingText(Label):
     def _done(self, *args):
         if self.parent:
             self.parent.remove_widget(self)
+
+
+class CoverBackground(Widget):
+    """
+    Адаптивный фон (режим «cover»): картинка заполняет весь виджет без
+    искажений, лишнее обрезается. Работает при любом размере окна.
+
+    anchor_x / anchor_y (0..1) задают, какая часть картинки остаётся в кадре
+    при обрезке: 0.5 = по центру, 0 = левый/нижний край, 1 = правый/верхний.
+    """
+
+    source = StringProperty("")
+    anchor_x = NumericProperty(0.5)
+    anchor_y = NumericProperty(0.5)
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self._texture = None
+        with self.canvas:
+            self._color = Color(1, 1, 1, 1)
+            self._rect = Rectangle()
+        self.bind(
+            pos=self._update, size=self._update,
+            anchor_x=self._update, anchor_y=self._update,
+            source=self._load,
+        )
+        self._load()
+
+    def _load(self, *args):
+        path = resource_find(self.source) if self.source else None
+        self._texture = CoreImage(path).texture if path else None
+        self._update()
+
+    def _update(self, *args):
+        tex = self._texture
+        if tex is None or self.width <= 0 or self.height <= 0:
+            self._color.a = 0  # нет картинки -> ничего не рисуем
+            return
+        self._color.a = 1
+
+        rect = self._rect
+        rect.pos = self.pos
+        rect.size = self.size
+        rect.texture = tex
+
+        # Масштаб «cover»: берём больший из двух коэффициентов
+        tw, th = tex.size
+        scale = max(self.width / tw, self.height / th)
+        vis_u = self.width / (tw * scale)   # доля картинки по ширине в кадре
+        vis_v = self.height / (th * scale)  # доля картинки по высоте в кадре
+        u0 = (1 - vis_u) * self.anchor_x
+        v0 = (1 - vis_v) * self.anchor_y
+        u1, v1 = u0 + vis_u, v0 + vis_v
+
+        # Переводим в координаты текстуры (с учётом её uvpos/uvsize)
+        ux, uy = tex.uvpos
+        sx, sy = tex.uvsize
+
+        def m(fu, fv):
+            return ux + sx * fu, uy + sy * fv
+
+        rect.tex_coords = (*m(u0, v0), *m(u1, v0), *m(u1, v1), *m(u0, v1))
 
 
 # =========================
@@ -343,14 +468,14 @@ class WinScreen(Screen):
 # =========================
 
 class SettingsScreen(Screen):
+    """Слайдеры громкости связаны с app.music_volume и app.sfx_volume в clicker.kv."""
 
-    def new_value(self, value):
-        # Громкость музыки: слайдер 0..100 -> 0..1
-        sound = App.get_running_app().sound
-        if sound is not None:
-            sound.volume = value / 100
+    def test_sfx(self):
+        # Пример звука при отпускании слайдера «Звуки»
+        particls.play_sound("hit_1")
 
     def back_to_menu(self):
+        App.get_running_app().save_progress()
         self.manager.current = "menu"
 
 
@@ -365,9 +490,12 @@ class ClickerApp(App):
     reward_percent = NumericProperty(0)
     purchases = DictProperty({})
 
+    music_volume = NumericProperty(0.5)  # громкость музыки 0..1
+    sfx_volume = NumericProperty(1.0)    # громкость звуков 0..1
+
     sound = None  # фоновая музыка (None, если не загрузилась)
 
-    # ---- музыка ----
+    # ---- музыка и звуки ----
 
     def start_music(self):
         # resource_find ищет файл относительно корня проекта, а не папки запуска
@@ -382,11 +510,22 @@ class ClickerApp(App):
             return
 
         self.sound.loop = True
+        self.sound.volume = self.music_volume
         self.sound.play()
+
+    def on_music_volume(self, instance, value):
+        if self.sound is not None:
+            self.sound.volume = value
+
+    def on_sfx_volume(self, instance, value):
+        particls.set_sfx_volume(value)
 
     def on_start(self):
         # Вызывается после build(), когда окно и аудио уже готовы
         self.start_music()
+
+    def on_stop(self):
+        self.save_progress()
 
     # ---- сохранение ----
 
@@ -401,9 +540,16 @@ class ClickerApp(App):
             return
         self.coins = int(data.get("coins", 0))
         self.purchases = dict(data.get("purchases", {}))
+        self.music_volume = float(data.get("music_volume", 0.5))
+        self.sfx_volume = float(data.get("sfx_volume", 1.0))
 
     def save_progress(self):
-        data = {"coins": self.coins, "purchases": dict(self.purchases)}
+        data = {
+            "coins": self.coins,
+            "purchases": dict(self.purchases),
+            "music_volume": self.music_volume,
+            "sfx_volume": self.sfx_volume,
+        }
         try:
             Path(self.user_data_dir).mkdir(parents=True, exist_ok=True)
             with open(self.save_path(), "w", encoding="utf-8") as f:
@@ -448,6 +594,7 @@ class ClickerApp(App):
         return True
 
     def reset_progress(self):
+        # Громкость не сбрасываем: это настройки, а не прогресс
         self.coins = 0
         self.purchases = {}
         self.recalc_stats()
