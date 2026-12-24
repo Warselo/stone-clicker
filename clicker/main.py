@@ -56,6 +56,13 @@ CONFIG = load_json("config.json")
 LEVELS, REWARDS = parse_levels(CONFIG["levels"])
 SHOP_ITEMS = CONFIG["shop"]
 
+# Название в настройках -> картинка (None = родной фон экрана)
+BACKGROUNDS = {
+    "Классика": None,
+    "Лес": "image/bg/bg_forest.png",
+    "Пещера": "image/bg/bg_cave.png",
+}
+
 
 # =========================
 # Анимированные виджеты
@@ -492,8 +499,18 @@ class ClickerApp(App):
 
     music_volume = NumericProperty(0.5)  # громкость музыки 0..1
     sfx_volume = NumericProperty(1.0)    # громкость звуков 0..1
+    background = StringProperty("Классика")
 
     sound = None  # фоновая музыка (None, если не загрузилась)
+
+    # ---- фон ----
+
+    def next_background(self):
+        names = list(BACKGROUNDS)
+        self.background = names[(names.index(self.background) + 1) % len(names)]
+
+    def bg_source(self, name, default):
+        return BACKGROUNDS[name] or default
 
     # ---- музыка и звуки ----
 
@@ -542,6 +559,8 @@ class ClickerApp(App):
         self.purchases = dict(data.get("purchases", {}))
         self.music_volume = float(data.get("music_volume", 0.5))
         self.sfx_volume = float(data.get("sfx_volume", 1.0))
+        if data.get("background") in BACKGROUNDS:
+            self.background = data["background"]
 
     def save_progress(self):
         data = {
@@ -549,6 +568,7 @@ class ClickerApp(App):
             "purchases": dict(self.purchases),
             "music_volume": self.music_volume,
             "sfx_volume": self.sfx_volume,
+            "background": self.background,
         }
         try:
             Path(self.user_data_dir).mkdir(parents=True, exist_ok=True)
