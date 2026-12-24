@@ -271,6 +271,27 @@
                 # при отпускании слайдера проигрываем пример звука
                 on_touch_up: if self.collide_point(*args[1].pos): root.test_sfx()
 
+        # --- Мелодия ---
+        BoxLayout:
+            size_hint_y: None
+            height: dp(50)
+
+            Label:
+                text: "Мелодия"
+                font_size: "22sp"
+                text_size: self.size
+                halign: "left"
+                valign: "middle"
+
+            AnimButton:
+                text: app.music_track
+                font_size: "18sp"
+                size_hint_x: None
+                width: dp(160)
+                background_normal: "image/button/button_menu.png"
+                background_down: "image/button/button_menu.png"
+                on_press: app.next_music()
+
         # --- Фон ---
         BoxLayout:
             size_hint_y: None

@@ -63,6 +63,13 @@ BACKGROUNDS = {
     "Пещера": "image/bg/bg_cave.png",
 }
 
+# Название в настройках -> файл фоновой музыки
+MUSIC_TRACKS = {
+    "Трек 1": "assets/audio/bg_game.mp3",
+    "Трек 2": "assets/audio/bg_game_2.mp3",
+    "Трек 3": "assets/audio/bg_game_3.mp3",
+}
+
 
 # Тема: (цвет акцента, оттенок кнопок)
 THEMES = {
@@ -508,6 +515,7 @@ class ClickerApp(App):
     music_volume = NumericProperty(0.5)  # громкость музыки 0..1
     sfx_volume = NumericProperty(1.0)    # громкость звуков 0..1
     background = StringProperty("Классика")
+    music_track = StringProperty("Трек 1")
 
     theme = StringProperty("Золотая")
     accent = ListProperty(THEMES["Золотая"][0])
@@ -535,11 +543,31 @@ class ClickerApp(App):
 
     # ---- музыка и звуки ----
 
+    def next_music(self):
+        names = list(MUSIC_TRACKS)
+        self.music_track = names[(names.index(self.music_track) + 1) % len(names)]
+
+    def on_music_track(self, instance, name):
+        # До запуска окна (при загрузке сохранения) музыку включит on_start
+        if self.root is not None:
+            self.start_music()
+
+    def stop_music(self):
+        if self.sound is None:
+            return
+        self.sound.loop = False
+        self.sound.stop()
+        self.sound.unload()
+        self.sound = None
+
     def start_music(self):
+        self.stop_music()  # иначе треки будут играть одновременно
+
         # resource_find ищет файл относительно корня проекта, а не папки запуска
-        path = resource_find("assets/audio/bg_game.mp3")
+        filename = MUSIC_TRACKS[self.music_track]
+        path = resource_find(filename)
         if path is None:
-            print("Музыка: файл assets/audio/bg_game.mp3 не найден")
+            print(f"Музыка: файл {filename} не найден")
             return
 
         self.sound = SoundLoader.load(path)
@@ -582,6 +610,8 @@ class ClickerApp(App):
         self.sfx_volume = float(data.get("sfx_volume", 1.0))
         if data.get("background") in BACKGROUNDS:
             self.background = data["background"]
+        if data.get("music_track") in MUSIC_TRACKS:
+            self.music_track = data["music_track"]
         if data.get("theme") in THEMES:
             self.theme = data["theme"]
 
@@ -592,6 +622,7 @@ class ClickerApp(App):
             "music_volume": self.music_volume,
             "sfx_volume": self.sfx_volume,
             "background": self.background,
+            "music_track": self.music_track,
             "theme": self.theme,
         }
         try:
