@@ -55,6 +55,7 @@ def parse_levels(levels):
 CONFIG = load_json("config.json")
 LEVELS, REWARDS = parse_levels(CONFIG["levels"])
 SHOP_ITEMS = CONFIG["shop"]
+ACHIEVEMENTS = CONFIG["achievements"]
 
 # Название в настройках -> картинка (None = родной фон экрана)
 BACKGROUNDS = {
@@ -268,6 +269,9 @@ class MenuScreen(Screen):
     def open_settings(self):
         self.manager.current = "settings"
 
+    def open_achievements(self):
+        self.manager.current = "achievements"
+
 
 # =========================
 # Игровая страница
@@ -288,7 +292,9 @@ class GameScreen(Screen):
             return
 
         # Уровень пройден -> награда монетами
-        App.get_running_app().add_coins(REWARDS[self.level])
+        app = App.get_running_app()
+        app.add_coins(REWARDS[self.level])
+        app.add_stat("best_level", self.level)
         particls.play_sound("coin")
         self.ids.stone.destroy_fx()  # камень разрушен -> взрыв частиц
 
@@ -305,6 +311,7 @@ class GameScreen(Screen):
         self.ids.stone.reset(self.level_targets[self.level], animate=True)
 
     def back_to_menu(self):
+        App.get_running_app().save_achievements()  # счётчик ударов
         self.manager.current = "menu"
 
     def on_hit(self, power=1):
@@ -404,7 +411,9 @@ class Stone(Button):
         super().on_kv_post(base_widget)
 
     def click(self):
-        power = App.get_running_app().click_power
+        app = App.get_running_app()
+        app.add_stat("total_clicks", 1)
+        power = app.click_power
         self.hp -= power
         k = max(self.hp / self.max_hp, 0.2)
         w, h = int(self.base_size[0] * k), int(self.base_size[1] * k)
@@ -502,6 +511,42 @@ class SettingsScreen(Screen):
 
 
 # =========================
+# Достижения
+# =========================
+
+class AchievementCard(BoxLayout):
+    title = StringProperty("")
+    description = StringProperty("")
+    image = StringProperty("")
+    unlocked = BooleanProperty(False)
+
+
+class AchievementsScreen(Screen):
+
+    def on_pre_enter(self, *args):
+        self.refresh()
+
+    def refresh(self):
+        app = App.get_running_app()
+        grid = self.ids.grid
+        grid.clear_widgets()
+
+        for item in ACHIEVEMENTS:
+            grid.add_widget(AchievementCard(
+                title=item["name"],
+                description=item["description"],
+                image=f"image/achievements/{item['id']}.png",
+                unlocked=item["id"] in app.unlocked,
+            ))
+
+        self.ids.summary.text = f"Получено: {len(app.unlocked)}/{len(ACHIEVEMENTS)}"
+        self.ids.scroll.scroll_y = 1  # всегда открываем с начала списка
+
+    def back_to_menu(self):
+        self.manager.current = "menu"
+
+
+# =========================
 # Приложение
 # =========================
 
@@ -522,6 +567,9 @@ class ClickerApp(App):
     button_tint = ListProperty(THEMES["Золотая"][1])
 
     sound = None  # фоновая музыка (None, если не загрузилась)
+
+    unlocked = ListProperty([])  # id полученных достижений
+    stats = DictProperty({})     # total_clicks, coins_earned, best_level
 
     # ---- фон ----
 
@@ -589,9 +637,79 @@ class ClickerApp(App):
     def on_start(self):
         # Вызывается после build(), когда окно и аудио уже готовы
         self.start_music()
+        self.check_achievements()  # засчитываем то, что уже куплено
 
     def on_stop(self):
         self.save_progress()
+        self.save_achievements()
+
+    def on_pause(self):
+        # На телефоне свёрнутое приложение могут закрыть без on_stop
+        self.save_progress()
+        self.save_achievements()
+        return True
+
+    # ---- достижения ----
+
+    def achievements_path(self):
+        return Path(self.user_data_dir) / "achievements.json"
+
+    def load_achievements(self):
+        try:
+            with open(self.achievements_path(), encoding="utf-8") as f:
+                data = json.load(f)
+        except (OSError, ValueError):
+            return
+        self.unlocked = list(data.get("unlocked", []))
+        self.stats = dict(data.get("stats", {}))
+
+    def save_achievements(self):
+        data = {"unlocked": list(self.unlocked), "stats": dict(self.stats)}
+        try:
+            Path(self.user_data_dir).mkdir(parents=True, exist_ok=True)
+            with open(self.achievements_path(), "w", encoding="utf-8") as f:
+                json.dump(data, f, ensure_ascii=False, indent=2)
+        except OSError:
+            pass
+
+    def add_stat(self, name, value):
+        if name == "best_level":
+            self.stats[name] = max(self.stats.get(name, 0), value)
+        else:
+            self.stats[name] = self.stats.get(name, 0) + value
+        self.check_achievements()
+
+    def stat_value(self, name):
+        if name == "items_bought":
+            return sum(self.purchases.values())
+        if name.startswith("item:"):
+            return self.purchases.get(name.split(":", 1)[1], 0)
+        return self.stats.get(name, 0)
+
+    def check_achievements(self):
+        new = [
+            item for item in ACHIEVEMENTS
+            if item["id"] not in self.unlocked
+            and self.stat_value(item["stat"]) >= item["goal"]
+        ]
+        for index, item in enumerate(new):
+            self.unlocked.append(item["id"])
+            self.show_toast(f"Достижение: {item['name']}", index)
+        if new:
+            self.save_achievements()
+
+    def show_toast(self, text, index=0):
+        """Всплывающее сообщение вверху окна поверх любого экрана."""
+        toast = Label(
+            text=text, font_size="20sp", bold=True, color=self.accent,
+            outline_width=2, outline_color=(0.1, 0.05, 0, 1),
+            size_hint=(None, None), size=(Window.width, dp(36)),
+            pos=(0, Window.height - dp(44) - index * dp(34)),
+        )
+        Window.add_widget(toast)
+        anim = Animation(d=1.6) + Animation(opacity=0, d=0.6)
+        anim.bind(on_complete=lambda *args: Window.remove_widget(toast))
+        anim.start(toast)
 
     # ---- сохранение ----
 
@@ -652,6 +770,7 @@ class ClickerApp(App):
     def add_coins(self, base_reward):
         gained = round(base_reward * (1 + self.reward_percent / 100))
         self.coins += gained
+        self.add_stat("coins_earned", gained)
         self.save_progress()
         return gained
 
@@ -666,6 +785,7 @@ class ClickerApp(App):
         self.purchases[item["id"]] = owned + 1
         self.recalc_stats()
         self.save_progress()
+        self.check_achievements()
         return True
 
     def reset_progress(self):
@@ -674,6 +794,11 @@ class ClickerApp(App):
         self.purchases = {}
         self.recalc_stats()
         self.save_progress()
+
+        # Сброс достижений
+        self.unlocked = []
+        self.stats = {}
+        self.save_achievements()
 
         # Сброс уровней
         game = self.root.get_screen("game")
@@ -686,6 +811,7 @@ class ClickerApp(App):
     def build(self):
         self.title = "Каменный кликер"
         self.load_progress()
+        self.load_achievements()
         self.recalc_stats()
 
         screen_manager = ScreenManager(transition=FadeTransition(duration=0.25))
@@ -694,6 +820,7 @@ class ClickerApp(App):
         screen_manager.add_widget(ShopScreen(name="shop"))
         screen_manager.add_widget(SettingsScreen(name="settings"))
         screen_manager.add_widget(WinScreen(name="win"))
+        screen_manager.add_widget(AchievementsScreen(name="achievements"))
 
         return screen_manager
 

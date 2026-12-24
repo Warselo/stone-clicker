@@ -16,5 +16,15 @@
     {"id": "sledge", "name": "Кувалда", "description": "+3 к силе клика", "image": "image/icons/sledge.png", "price": 150, "price_step": 100, "max": 3, "effect": "click_power", "value": 3},
     {"id": "gloves", "name": "Перчатки", "description": "+20% монет за уровень", "image": "image/icons/gloves.png", "price": 40, "price_step": 30, "max": 4, "effect": "reward_percent", "value": 20},
     {"id": "amulet", "name": "Амулет удачи", "description": "+50% монет за уровень", "image": "image/icons/amulet.png", "price": 120, "price_step": 120, "max": 2, "effect": "reward_percent", "value": 50}
+  ],
+  "achievements": [
+    {"id": "first_hit", "name": "Первый удар", "description": "Ударь по камню", "stat": "total_clicks", "goal": 1},
+    {"id": "worker", "name": "Трудяга", "description": "Сделай 100 ударов", "stat": "total_clicks", "goal": 100},
+    {"id": "deep", "name": "Вглубь горы", "description": "Пройди 3 уровня", "stat": "best_level", "goal": 3},
+    {"id": "first_buy", "name": "Первая покупка", "description": "Купи что-нибудь в магазине", "stat": "items_bought", "goal": 1},
+    {"id": "rich", "name": "Копилка", "description": "Заработай 1000 монет", "stat": "coins_earned", "goal": 1000},
+    {"id": "pick_master", "name": "Мастер кирки", "description": "Купи все 5 кирок", "stat": "item:pickaxe", "goal": 5},
+    {"id": "winner", "name": "Победитель камня", "description": "Пройди все 10 уровней", "stat": "best_level", "goal": 10},
+    {"id": "collector", "name": "Коллекционер", "description": "Скупи весь магазин", "stat": "items_bought", "goal": 14}
   ]
 }

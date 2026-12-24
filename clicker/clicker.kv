@@ -42,6 +42,16 @@
             on_press: root.open_shop()
 
         AnimButton:
+            text: "Достижения"
+            font_size: "18sp"
+            size_hint: None, None
+            size: dp(240), dp(50)
+            pos_hint: {"center_x": 0.5}
+            background_normal: "image/button/button_menu.png"
+            background_down: "image/button/button_menu.png"
+            on_press: root.open_achievements()
+
+        AnimButton:
             text: "Настройки"
             font_size: "18sp"
             size_hint: None, None
@@ -345,6 +355,94 @@
             background_normal: "image/button/button_menu.png"
             background_down: "image/button/button_menu.png"
             on_press: root.back_to_menu()
+
+
+<AchievementsScreen>:
+    CoverBackground:
+        source: app.bg_source(app.background, "image/bg/bg_menu.png")
+
+    BoxLayout:
+        orientation: "vertical"
+        spacing: dp(12)
+        padding: dp(16), dp(30)
+
+        FitLabel:
+            text: "ДОСТИЖЕНИЯ"
+            font_size: "26sp"
+            size_hint_y: None
+            height: dp(50)
+            color: app.accent
+            outline_width: 3
+            outline_color: 0.12, 0.05, 0.1, 1
+            font_name: 'fonts/Press_Start/titlefont.ttf'
+
+        FitLabel:
+            id: summary
+            font_size: "18sp"
+            size_hint_y: None
+            height: dp(28)
+
+        ScrollView:
+            id: scroll
+            do_scroll_x: False
+
+            GridLayout:
+                id: grid
+                cols: 2
+                spacing: dp(12)
+                size_hint_y: None
+                height: self.minimum_height
+
+        AnimButton:
+            text: "В меню"
+            font_size: "20sp"
+            size_hint: None, None
+            size: dp(160), dp(50)
+            pos_hint: {"center_x": 0.5}
+            background_normal: "image/button/button_menu.png"
+            background_down: "image/button/button_menu.png"
+            on_press: root.back_to_menu()
+
+
+<AchievementCard>:
+    orientation: "vertical"
+    spacing: dp(4)
+    padding: dp(10)
+    size_hint_y: None
+    height: dp(180)
+    canvas.before:
+        Color:
+            # полученное — тёмная карточка, закрытое — серая
+            rgba: (0, 0, 0, 0.5) if root.unlocked else (0.35, 0.35, 0.37, 0.92)
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [dp(12)]
+
+    # Картинка и название появляются только после получения
+    Image:
+        source: root.image
+        opacity: 1 if root.unlocked else 0
+        size_hint_y: 1 if root.unlocked else None
+        height: 0
+
+    FitLabel:
+        text: root.title if root.unlocked else ""
+        font_size: "17sp"
+        bold: True
+        color: app.accent
+        size_hint_y: None
+        height: dp(24) if root.unlocked else 0
+
+    Label:
+        text: root.description
+        font_size: "14sp" if root.unlocked else "17sp"
+        color: (1, 1, 1, 1) if root.unlocked else (0.85, 0.85, 0.87, 1)
+        text_size: self.size
+        halign: "center"
+        valign: "middle"
+        size_hint_y: None if root.unlocked else 1
+        height: dp(40)
 
 
 <WinScreen>:
