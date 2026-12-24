@@ -1,3 +1,8 @@
+# Оттенок всех кнопок зависит от темы
+<AnimButton>:
+    background_color: app.button_tint
+
+
 <MenuScreen>:
     CoverBackground:
         source: app.bg_source(app.background, "image/bg/bg_menu.png")
@@ -11,7 +16,7 @@
             text: "КАМЕННЫЙ\nКЛИКЕР"
             font_size: "64sp"
             halign: "center"
-            color: 1, 0.86, 0.45, 1
+            color: app.accent
             outline_width: 4
             outline_color: 0.12, 0.05, 0.1, 1
             font_name: 'fonts/Press_Start/titlefont.ttf'
@@ -197,7 +202,7 @@
             font_size: "28sp"
             size_hint_y: None
             height: dp(80)
-            color: 1, 0.86, 0.45, 1
+            color: app.accent
             outline_width: 3
             outline_color: 0.12, 0.05, 0.1, 1
             font_name: 'fonts/Press_Start/titlefont.ttf'
@@ -225,6 +230,8 @@
 
             Slider:
                 id: music_slider
+                value_track: True
+                value_track_color: app.accent
                 min: 0
                 max: 100
                 step: 1
@@ -254,6 +261,8 @@
 
             Slider:
                 id: sfx_slider
+                value_track: True
+                value_track_color: app.accent
                 min: 0
                 max: 100
                 step: 1
@@ -283,6 +292,27 @@
                 background_down: "image/button/button_menu.png"
                 on_press: app.next_background()
 
+        # --- Тема ---
+        BoxLayout:
+            size_hint_y: None
+            height: dp(50)
+
+            Label:
+                text: "Тема"
+                font_size: "22sp"
+                text_size: self.size
+                halign: "left"
+                valign: "middle"
+
+            AnimButton:
+                text: app.theme
+                font_size: "18sp"
+                size_hint_x: None
+                width: dp(160)
+                background_normal: "image/button/button_menu.png"
+                background_down: "image/button/button_menu.png"
+                on_press: app.next_theme()
+
         Widget:
 
         AnimButton:
@@ -310,7 +340,7 @@
             text: "Поздравляем!"
             font_size: "52sp"
             bold: True
-            color: 1, 0.86, 0.45, 1
+            color: app.accent
             outline_width: 3
             outline_color: 0.12, 0.05, 0.1, 1
 

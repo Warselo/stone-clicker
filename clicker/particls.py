@@ -41,6 +41,7 @@ class SoundBank:
 
     def __init__(self):
         self._cache = {}
+        self.master_volume = 1.0
 
     def play(self, name, volume=1.0):
         if name not in self._cache:
@@ -50,7 +51,7 @@ class SoundBank:
         sound = self._cache[name]
         if sound is None:  # файла нет -> играем без звука
             return
-        sound.volume = volume
+        sound.volume = volume * self.master_volume
         sound.stop()  # повторный клик перезапускает звук
         sound.play()
 
@@ -61,6 +62,11 @@ SOUNDS = SoundBank()
 def play_sound(name, volume=1.0):
     """Проиграть звук sound/<name>.wav (удобно вызывать из main.py)."""
     SOUNDS.play(name, volume)
+
+
+def set_sfx_volume(value):
+    """Общая громкость звуков 0..1."""
+    SOUNDS.master_volume = value
 
 
 # =========================

@@ -9,7 +9,7 @@ from kivy.clock import Clock
 from kivy.core.text import LabelBase, DEFAULT_FONT
 from kivy.core.window import Window
 from kivy.properties import (
-    NumericProperty, DictProperty, ObjectProperty,
+    NumericProperty, DictProperty, ObjectProperty, ListProperty,
     StringProperty, BooleanProperty,
 )
 from kivy.core.image import Image as CoreImage
@@ -61,6 +61,14 @@ BACKGROUNDS = {
     "Классика": None,
     "Лес": "image/bg/bg_forest.png",
     "Пещера": "image/bg/bg_cave.png",
+}
+
+
+# Тема: (цвет акцента, оттенок кнопок)
+THEMES = {
+    "Золотая": ((1, 0.86, 0.45, 1), (1, 1, 1, 1)),
+    "Аметист": ((0.9, 0.65, 1, 1), (1.5, 0.65, 1, 1)),
+    "Ночная": ((0.55, 0.85, 1, 1), (0.6, 0.6, 0.7, 1)),
 }
 
 
@@ -501,6 +509,10 @@ class ClickerApp(App):
     sfx_volume = NumericProperty(1.0)    # громкость звуков 0..1
     background = StringProperty("Классика")
 
+    theme = StringProperty("Золотая")
+    accent = ListProperty(THEMES["Золотая"][0])
+    button_tint = ListProperty(THEMES["Золотая"][1])
+
     sound = None  # фоновая музыка (None, если не загрузилась)
 
     # ---- фон ----
@@ -511,6 +523,15 @@ class ClickerApp(App):
 
     def bg_source(self, name, default):
         return BACKGROUNDS[name] or default
+
+    # ---- тема ----
+
+    def next_theme(self):
+        names = list(THEMES)
+        self.theme = names[(names.index(self.theme) + 1) % len(names)]
+
+    def on_theme(self, instance, name):
+        self.accent, self.button_tint = THEMES[name]
 
     # ---- музыка и звуки ----
 
@@ -561,6 +582,8 @@ class ClickerApp(App):
         self.sfx_volume = float(data.get("sfx_volume", 1.0))
         if data.get("background") in BACKGROUNDS:
             self.background = data["background"]
+        if data.get("theme") in THEMES:
+            self.theme = data["theme"]
 
     def save_progress(self):
         data = {
@@ -569,6 +592,7 @@ class ClickerApp(App):
             "music_volume": self.music_volume,
             "sfx_volume": self.sfx_volume,
             "background": self.background,
+            "theme": self.theme,
         }
         try:
             Path(self.user_data_dir).mkdir(parents=True, exist_ok=True)
