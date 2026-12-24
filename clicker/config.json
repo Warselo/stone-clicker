@@ -8,8 +8,8 @@
     {"target": 1, "reward": 10000},
     {"target": 1, "reward": 50000},
     {"target": 1, "reward": 100000},
-    {"target": 1, "reward": 90},
-    {"target": 1, "reward": 100}
+    {"target": 1, "reward": 500000},
+    {"target": 1, "reward": 1000000}
   ],
   "shop": [
     {"id": "pickaxe", "name": "Кирка", "description": "+1 к силе клика", "image": "image/icons/pickaxe.png", "price": 30, "price_step": 20, "max": 5, "effect": "click_power", "value": 1},
