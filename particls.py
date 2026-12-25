@@ -37,7 +37,7 @@ def _pick(value):
 # =========================
 
 class SoundBank:
-    """Загружает звуки из папки sound/ при первом использовании."""
+    """Загружает звуки из папки assets/audio/ при первом использовании."""
 
     def __init__(self):
         self._cache = {}
@@ -45,7 +45,7 @@ class SoundBank:
 
     def play(self, name, volume=1.0):
         if name not in self._cache:
-            path = resource_find(f"sound/{name}.wav")
+            path = resource_find(f"assets/audio/{name}.mp3")
             self._cache[name] = SoundLoader.load(path) if path else None
 
         sound = self._cache[name]
@@ -60,7 +60,7 @@ SOUNDS = SoundBank()
 
 
 def play_sound(name, volume=1.0):
-    """Проиграть звук sound/<name>.wav (удобно вызывать из main.py)."""
+    """Проиграть звук assets/audio/<name>.mp3 (удобно вызывать из main.py)."""
     SOUNDS.play(name, volume)
 
 
