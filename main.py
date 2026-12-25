@@ -27,7 +27,8 @@ from kivy import platform
 import particls
 
 
-Window.size = (360, 780)
+if platform != "android":
+    Window.size = (360, 780)
 
 BASE_DIR = Path(__file__).parent
 
@@ -326,7 +327,6 @@ class GameScreen(Screen):
         self.ids.stone.reset(self.level_targets[self.level], animate=True)
 
     def on_pre_leave(self, *args):
-        # Ушли из боя (например, в меню) -> босс начинается заново
         if self._timer is not None:
             self.restart_boss()
 
