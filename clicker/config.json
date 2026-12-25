@@ -2,14 +2,14 @@
   "levels": [
     {"target": 10, "reward": 10},
     {"target": 15, "reward": 20},
-    {"target": 30, "reward": 30},
-    {"target": 1, "reward": 100},
-    {"target": 1, "reward": 500},
-    {"target": 1, "reward": 10000},
-    {"target": 1, "reward": 50000},
-    {"target": 1, "reward": 100000},
-    {"target": 1, "reward": 500000},
-    {"target": 1, "reward": 1000000}
+    {"target": 30, "reward": 50},
+    {"target": 100, "reward": 100},
+    {"target": 250, "reward": 200},
+    {"target": 500, "reward": 200},
+    {"target": 750, "reward": 300},
+    {"target": 1000, "reward": 500, "time": 15},
+    {"target": 1600, "reward": 1000, "time": 18},
+    {"target": 2000, "reward": 10000, "time": 20}
   ],
   "shop": [
     {"id": "pickaxe", "name": "Кирка", "description": "+1 к силе клика", "image": "image/icons/pickaxe.png", "price": 30, "price_step": 20, "max": 5, "effect": "click_power", "value": 1},
@@ -19,7 +19,7 @@
   ],
   "achievements": [
     {"id": "first_hit", "name": "Первый удар", "description": "Ударь по камню", "stat": "total_clicks", "goal": 1},
-    {"id": "worker", "name": "Трудяга", "description": "Сделай 100 ударов", "stat": "total_clicks", "goal": 100},
+    {"id": "worker", "name": "Трудяга", "description": "Сделай 500 ударов", "stat": "total_clicks", "goal": 500},
     {"id": "deep", "name": "Вглубь горы", "description": "Пройди 3 уровня", "stat": "best_level", "goal": 3},
     {"id": "first_buy", "name": "Первая покупка", "description": "Купи что-нибудь в магазине", "stat": "items_bought", "goal": 1},
     {"id": "rich", "name": "Копилка", "description": "Заработай 1000 монет", "stat": "coins_earned", "goal": 1000},

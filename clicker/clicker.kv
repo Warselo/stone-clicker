@@ -113,10 +113,19 @@
 
         PulseLabel:
             id: counter
-            text: f"{root.clicks}/{root.level_targets[root.level]}"
+            text: f"БОСС  HP: {max(root.level_targets[root.level] - root.clicks, 0)}" if root.is_boss else f"{root.clicks}/{root.level_targets[root.level]}"
             font_size: "30sp"
             size_hint_y: None
             height: dp(50)
+
+        # Таймер виден только на боссах; последние 5 секунд красный
+        Label:
+            text: f"Время: {root.time_left:.1f} с" if root.is_boss else ""
+            font_size: "24sp"
+            bold: True
+            color: (1, 0.35, 0.3, 1) if root.time_left <= 5 else (1, 1, 1, 1)
+            size_hint_y: None
+            height: dp(32) if root.is_boss else 0
 
         FloatLayout:
             Stone:
@@ -443,6 +452,48 @@
         valign: "middle"
         size_hint_y: None if root.unlocked else 1
         height: dp(40)
+
+
+<LoseScreen>:
+    CoverBackground:
+        source: "image/bg/bg_cave.png"
+
+    BoxLayout:
+        orientation: "vertical"
+        spacing: dp(20)
+        padding: dp(30)
+
+        FitLabel:
+            text: "Вы проиграли!"
+            font_size: "46sp"
+            bold: True
+            color: 1, 0.35, 0.3, 1
+            outline_width: 3
+            outline_color: 0.12, 0.05, 0.1, 1
+
+        FitLabel:
+            text: f"Босс {root.boss_level} уровня устоял"
+            font_size: "26sp"
+
+        AnimButton:
+            text: "Ещё раз"
+            font_size: "24sp"
+            size_hint: None, None
+            size: dp(200), dp(64)
+            pos_hint: {"center_x": 0.5}
+            background_normal: "image/button/button_play.png"
+            background_down: "image/button/button_play.png"
+            on_press: root.retry()
+
+        AnimButton:
+            text: "В меню"
+            font_size: "20sp"
+            size_hint: None, None
+            size: dp(160), dp(50)
+            pos_hint: {"center_x": 0.5}
+            background_normal: "image/button/button_menu.png"
+            background_down: "image/button/button_menu.png"
+            on_press: root.back_to_menu()
 
 
 <WinScreen>:

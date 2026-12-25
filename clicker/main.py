@@ -55,6 +55,11 @@ def parse_levels(levels):
 CONFIG = load_json("config.json")
 LEVELS, REWARDS = parse_levels(CONFIG["levels"])
 SHOP_ITEMS = CONFIG["shop"]
+# Уровни-боссы: номер уровня -> секунды (те, у кого в config.json есть "time")
+BOSS_TIMES = {
+    i: lvl["time"]
+    for i, lvl in enumerate(CONFIG["levels"], start=1) if "time" in lvl
+}
 ACHIEVEMENTS = CONFIG["achievements"]
 
 # Название в настройках -> картинка (None = родной фон экрана)
@@ -285,11 +290,53 @@ class GameScreen(Screen):
 
     MAX_LEVEL = len(LEVELS)
 
+    is_boss = BooleanProperty(False)
+    time_left = NumericProperty(0)
+    _timer = None  # событие Clock, пока идёт бой с боссом
+
+    def on_level(self, instance, level):
+        self.stop_timer()
+        self.is_boss = level in BOSS_TIMES
+        self.time_left = BOSS_TIMES.get(level, 0)
+
+    def start_timer(self):
+        if self.is_boss and self._timer is None:
+            self._timer = Clock.schedule_interval(self.tick, 0.1)
+
+    def stop_timer(self):
+        if self._timer is not None:
+            self._timer.cancel()
+            self._timer = None
+
+    def tick(self, dt):
+        self.time_left = max(self.time_left - dt, 0)
+        if self.time_left == 0:
+            self.lose()
+
+    def lose(self):
+        """Не успел убить босса -> экран поражения."""
+        self.stop_timer()
+        self.manager.get_screen("lose").boss_level = self.level
+        self.manager.current = "lose"
+
+    def restart_boss(self):
+        self.stop_timer()
+        self.clicks = 0
+        self.time_left = BOSS_TIMES[self.level]
+        self.ids.stone.reset(self.level_targets[self.level], animate=True)
+
+    def on_pre_leave(self, *args):
+        # Ушли из боя (например, в меню) -> босс начинается заново
+        if self._timer is not None:
+            self.restart_boss()
+
     def next_level(self):
         target = self.level_targets[self.level]
 
         if self.clicks < target:
             return
+
+        self.stop_timer()  # босс побеждён вовремя
 
         # Уровень пройден -> награда монетами
         app = App.get_running_app()
@@ -315,6 +362,9 @@ class GameScreen(Screen):
         self.manager.current = "menu"
 
     def on_hit(self, power=1):
+        if self.manager.current != "game":
+            return  # бой уже окончен, идёт переход на другой экран
+        self.start_timer()  # отсчёт начинается с первого удара
         self.clicks += power
         self.next_level()
 
@@ -491,6 +541,26 @@ class WinScreen(Screen):
         game.clicks = 0
         game.ids.stone.reset(game.level_targets[1])
 
+        self.manager.current = "menu"
+
+
+# =========================
+# Поражение
+# =========================
+
+class LoseScreen(Screen):
+    boss_level = NumericProperty(8)
+
+    def reset_boss(self):
+        # Уровень не меняется: босс снова с полным HP и временем
+        self.manager.get_screen("game").restart_boss()
+
+    def retry(self):
+        self.reset_boss()
+        self.manager.current = "game"
+
+    def back_to_menu(self):
+        self.reset_boss()  # «Играть» в меню вернёт к этому же боссу
         self.manager.current = "menu"
 
 
@@ -820,6 +890,7 @@ class ClickerApp(App):
         screen_manager.add_widget(ShopScreen(name="shop"))
         screen_manager.add_widget(SettingsScreen(name="settings"))
         screen_manager.add_widget(WinScreen(name="win"))
+        screen_manager.add_widget(LoseScreen(name="lose"))
         screen_manager.add_widget(AchievementsScreen(name="achievements"))
 
         return screen_manager
